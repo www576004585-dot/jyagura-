@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>AI ジャグラー助手</title>
+<style>
+:root{--bg:#0f172a;--card:#111827;--card2:#1f2937;--text:#f8fafc;--muted:#94a3b8;--good:#22c55e;--warn:#f59e0b;--bad:#ef4444;--blue:#38bdf8;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Noto Sans SC",sans-serif;background:linear-gradient(180deg,#020617,#111827);color:var(--text);padding-bottom:90px}.top{padding:22px 18px 12px}.top h1{margin:0;font-size:28px}.top p{margin:8px 0 0;color:var(--muted);font-size:14px}.grid{padding:12px 14px;display:grid;gap:12px}.card{background:rgba(17,24,39,.92);border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}.row{display:flex;gap:10px}.row>*{flex:1}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}input,select,textarea{width:100%;background:#020617;color:white;border:1px solid #334155;border-radius:12px;padding:13px;font-size:16px}button{border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;color:#00111d;background:linear-gradient(135deg,#38bdf8,#22c55e);width:100%}.secondary{background:#1f2937;color:white;border:1px solid #475569}.danger{background:linear-gradient(135deg,#f97316,#ef4444);color:white}.scoreBox{text-align:center;padding:20px;border-radius:18px;background:radial-gradient(circle at top,#164e63,#020617);border:1px solid #155e75}.score{font-size:64px;font-weight:900;line-height:1}.tag{display:inline-block;padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700;margin-top:8px}.good{background:rgba(34,197,94,.15);color:#86efac}.warn{background:rgba(245,158,11,.16);color:#fde68a}.bad{background:rgba(239,68,68,.16);color:#fca5a5}.list{margin:10px 0 0;padding:0;list-style:none}.list li{padding:10px 0;border-bottom:1px solid rgba(148,163,184,.12);color:#dbeafe}.list li:last-child{border-bottom:0}.mini{font-size:12px;color:var(--muted);line-height:1.5}.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(2,6,23,.96);backdrop-filter:blur(14px);display:flex;gap:8px;padding:10px 12px env(safe-area-inset-bottom);border-top:1px solid rgba(148,163,184,.2)}.nav button{padding:10px 6px;font-size:13px;background:#1e293b;color:white}.nav button.active{background:#38bdf8;color:#00111d}.page{display:none}.page.active{display:block}.photo{border:2px dashed #334155;border-radius:18px;padding:18px;text-align:center;color:var(--muted)}img.preview{max-width:100%;border-radius:14px;margin-top:12px}.pill{display:flex;justify-content:space-between;gap:8px;background:#020617;border:1px solid #334155;border-radius:14px;padding:12px;margin-top:8px}.bigAdvice{font-size:20px;font-weight:900;margin:8px 0}.smallBtn{padding:10px;font-size:14px}.historyItem{background:#020617;border:1px solid #263449;border-radius:14px;padding:12px;margin-top:8px}.greenText{color:#86efac}.yellowText{color:#fde68a}.redText{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="top"><h1>AI ジャグラー助手</h1><p>拍数据、输数值、算评分。目标：少碰垃圾台，少上头。</p></div>
+
+<div id="page-analyze" class="page active grid">
+  <div class="card">
+    <h2>台子数据输入</h2>
+    <div class="row"><div><label>总游戏G数</label><input id="games" type="number" placeholder="例 3200"></div><div><label>当前G数</label><input id="currentG" type="number" placeholder="例 180"></div></div>
+    <div class="row"><div><label>BIG次数</label><input id="big" type="number" placeholder="例 14"></div><div><label>REG次数</label><input id="reg" type="number" placeholder="例 13"></div></div>
+    <div class="row"><div><label>差枚/出玉</label><input id="coins" type="number" placeholder="例 850"></div><div><label>走势</label><select id="trend"><option value="up">右肩上がり</option><option value="flat">横ばい</option><option value="down">右肩下がり</option><option value="spike">爆完回落</option></select></div></div>
+    <label>机种</label><select id="machine"><option>マイジャグラー</option><option>アイムジャグラー</option><option>ゴーゴージャグラー</option><option>ミスタージャグラー</option><option>其他ジャグラー</option></select>
+    <br><br><button onclick="analyze()">开始分析</button>
+  </div>
+  <div id="result" class="card" style="display:none"></div>
+</div>
+
+<div id="page-photo" class="page grid">
+  <div class="card">
+    <h2>拍照记录</h2>
+    <div class="photo">
+      <input id="photo" type="file" accept="image/*" capture="environment" onchange="previewPhoto(event)">
+      <p>拍数据机、台号、履历图。当前版本先保存照片，数值需要你手动输入。</p>
+      <img id="preview" class="preview" style="display:none" />
+    </div>
+    <p class="mini">提示：拍照后，把BB/RB/G数输入到“分析”页。后续可以升级成OCR自动识别。</p>
+  </div>
+</div>
+
+<div id="page-stop" class="page grid">
+  <div class="card">
+    <h2>止盈止损机器人</h2>
+    <label>本台当前盈利/亏损枚数</label><input id="profit" type="number" placeholder="例 600，亏损填 -500">
+    <label>最高盈利曾到多少枚</label><input id="peak" type="number" placeholder="例 1200">
+    <label>当前距离上次中奖G数</label><input id="stopG" type="number" placeholder="例 260">
+    <br><br><button onclick="stopCheck()">判断要不要走</button>
+  </div>
+  <div id="stopResult" class="card" style="display:none"></div>
+</div>
+
+<div id="page-record" class="page grid">
+  <div class="card">
+    <h2>今日记录</h2>
+    <div class="row"><input id="memo" placeholder="例 318台 REG好，角2强"><button class="smallBtn" onclick="addMemo()">保存</button></div>
+    <div id="records"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showPage('analyze',this)">分析</button>
+  <button onclick="showPage('photo',this)">拍照</button>
+  <button onclick="showPage('stop',this)">止盈</button>
+  <button onclick="showPage('record',this)">记录</button>
+</div>
+
+<script>
+function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function rate(g,n){return n>0?Math.round(g/n):0}
+function cls(score){return score>=75?'good':score>=55?'warn':'bad'}
+function analyze(){
+ let g=+games.value,b=+big.value,r=+reg.value,cg=+currentG.value,coin=+coins.value;let tr=trend.value,m=machine.value;
+ if(!g||(!b&&!r)){alert('请至少输入总G数、BIG、REG');return}
+ let total=b+r, br=rate(g,b), rr=rate(g,r), cr=rate(g,total);let score=50;
+ if(g>=2500)score+=8; if(g>=4500)score+=7; if(rr&&rr<=300)score+=18; else if(rr<=360)score+=10; else if(rr>=450)score-=18;
+ if(cr&&cr<=140)score+=12; else if(cr<=160)score+=6; else if(cr>=190)score-=12;
+ if(r>=b*0.8)score+=10; if(b>=r*2.2&&g>2500)score-=18;
+ if(cg<=250)score+=6; else if(cg>=450)score-=12;
+ if(tr==='up')score+=12; if(tr==='flat')score+=2; if(tr==='down')score-=15; if(tr==='spike')score-=20;
+ if(coin>2000&&tr==='spike')score-=10; if(coin<-1500)score-=8;
+ score=Math.max(0,Math.min(99,score));
+ let advice= score>=80?'强候选：可以坐，但设定不是保证':score>=65?'可观察：小仓位试打100〜150G':score>=50?'一般：没有更好台才考虑':'回避：不值得追';
+ let warnings=[];
+ if(b>=r*2.2&&g>2000)warnings.push('BIG偏重，可能是低设误爆');
+ if(rr>420)warnings.push('REG弱，高设味不足');
+ if(cg>400)warnings.push('当前G数偏深，容易上头');
+ if(tr==='spike')warnings.push('爆完回落，接盘风险高');
+ let html=`<div class="scoreBox"><div class="score">${score}</div><div class="tag ${cls(score)}">${advice}</div></div>
+ <div class="pill"><span>BIG概率</span><b>1/${br||'-'}</b></div><div class="pill"><span>REG概率</span><b>1/${rr||'-'}</b></div><div class="pill"><span>合算</span><b>1/${cr||'-'}</b></div>
+ <p class="bigAdvice">${score>=65?'建议：先设好止损再打':'建议：继续看，不要硬坐'}</p>
+ <ul class="list"><li>机种：${m}</li><li>REG权重最高，BIG很多但REG差不要追。</li><li>单台亏损到 -1000枚必须停止。</li>${warnings.map(w=>'<li class="redText">⚠ '+w+'</li>').join('')}</ul>
+ <button class="secondary" onclick="saveAnalysis(${score},'${advice}')">保存这台</button>`;
+ result.innerHTML=html;result.style.display='block';
+}
+function saveAnalysis(s,a){let arr=JSON.parse(localStorage.getItem('jRecords')||'[]');arr.unshift({t:new Date().toLocaleString(),text:`评分${s}：${a}`});localStorage.setItem('jRecords',JSON.stringify(arr));loadRecords();alert('已保存')}
+function stopCheck(){let p=+profit.value, pk=+peak.value, g=+stopG.value;let msg='';let color='yellowText';
+ if(p<=-1000){msg='立即止损：单台亏损已到危险线';color='redText'}
+ else if(pk>=800 && p<=pk*0.55){msg='建议止盈：最高点回吐太多';color='redText'}
+ else if(p>=800 && g>=300){msg='偏向落袋：盈利中遇到深G，别贪';color='yellowText'}
+ else if(p>0 && g<250){msg='可以继续观察，但盈利回撤要跑';color='greenText'}
+ else if(p<0 && g>=350){msg='不要加码追，容易越陷越深';color='redText'}
+ else {msg='中性：按原计划小仓位执行';}
+ stopResult.innerHTML=`<h2 class="${color}">${msg}</h2><p class="mini">规则：亏损-1000枚停；盈利超过800枚后，明显回吐要走；任何时候不要为了翻本加码。</p>`;stopResult.style.display='block'}
+function previewPhoto(e){let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f);preview.src=url;preview.style.display='block'}
+function addMemo(){let v=memo.value.trim();if(!v)return;let arr=JSON.parse(localStorage.getItem('jRecords')||'[]');arr.unshift({t:new Date().toLocaleString(),text:v});localStorage.setItem('jRecords',JSON.stringify(arr));memo.value='';loadRecords()}
+function loadRecords(){let arr=JSON.parse(localStorage.getItem('jRecords')||'[]');records.innerHTML=arr.map(x=>`<div class="historyItem"><b>${x.t}</b><br>${x.text}</div>`).join('')||'<p class="mini">还没有记录</p>'}
+loadRecords();
+</script>
+</body>
+</html>
